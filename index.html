@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>시니어 인지건강 대시보드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif}
+body{background:#0D1117;min-height:100vh}
+input[type=range]{cursor:pointer}
+button{cursor:pointer}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const THEMES = {
+  dark: {
+    bg0:"#0D1117", bg1:"#161B26", bg2:"#1E2535", bg3:"#252D40",
+    txt:"#DDE4F0", txt2:"#7A8AAA", txt3:"#B8C4DC",
+    border:"rgba(255,255,255,.07)",
+  },
+  light: {
+    bg0:"#F0F4FA", bg1:"#FFFFFF", bg2:"#EAF0F9", bg3:"#DCE5F2",
+    txt:"#1A2236", txt2:"#5A6A85", txt3:"#2E3F5E",
+    border:"rgba(30,50,100,.1)",
+  }
+};
+
+const ACC = {
+  acc:"#5B8DEF", teal:"#3ECFBF", pink:"#F472B6",
+  gold:"#F59E0B", grn:"#34D399", red:"#F87171",
+};
+
+const DOMAINS = [
+  {key:"memory",      label:"기억력",  color:ACC.acc },
+  {key:"cognition",   label:"인지력",  color:ACC.teal},
+  {key:"orientation", label:"지남력",  color:ACC.grn },
+  {key:"attention",   label:"주의력",  color:ACC.gold},
+  {key:"mental",      label:"정신건강",color:ACC.pink},
+];
+
+const USERS = [
+  {name:"김순자",age:72,memory:54,cognition:58,orientation:62,attention:50,mental:55,sess:32,risk:"h"},
+  {name:"이영희",age:68,memory:85,cognition:80,orientation:88,attention:78,mental:82,sess:64,risk:"l"},
+  {name:"박철수",age:75,memory:70,cognition:65,orientation:72,attention:60,mental:68,sess:45,risk:"m"},
+  {name:"최명자",age:80,memory:50,cognition:52,orientation:55,attention:48,mental:50,sess:20,risk:"h"},
+  {name:"정대호",age:67,memory:88,cognition:84,orientation:90,attention:82,mental:86,sess:70,risk:"l"},
+  {name:"한미순",age:73,memory:65,cognition:62,orientation:70,attention:58,mental:66,sess:38,risk:"m"},
+  {name:"오병훈",age:69,memory:78,cognition:74,orientation:80,attention:72,mental:76,sess:55,risk:"l"},
+  {name:"강순옥",age:82,memory:52,cognition:55,orientation:58,attention:46,mental:52,sess:18,risk:"h"},
+  {name:"임기수",age:70,memory:82,cognition:78,orientation:85,attention:75,mental:80,sess:60,risk:"l"},
+  {name:"윤복순",age:76,memory:68,cognition:64,orientation:74,attention:62,mental:70,sess:42,risk:"m"},
+];
+
+const MONTHLY = [
+  {m:"1월",memory:72,cognition:62,orientation:70,attention:70,mental:68},
+  {m:"2월",memory:73,cognition:63,orientation:72,attention:68,mental:70},
+  {m:"3월",memory:75,cognition:65,orientation:74,attention:67,mental:72},
+  {m:"4월",memory:77,cognition:66,orientation:76,attention:66,mental:74},
+  {m:"5월",memory:79,cognition:68,orientation:78,attention:65,mental:76},
+];
+
+const APPS = [
+  {name:"숫자기억",cnt:189,score:82},{name:"단어연상",cnt:174,score:78},
+  {name:"색깔맞추기",cnt:162,score:85},{name:"퍼즐맞추기",cnt:155,score:76},
+  {name:"시계읽기",cnt:148,score:88},{name:"얼굴기억",cnt:140,score:72},
+  {name:"길찾기",cnt:132,score:68},{name:"음악감상",cnt:125,score:90},
+  {name:"그림그리기",cnt:118,score:74},{name:"날짜확인",cnt:110,score:92},
+];
+
+function getRisk(r){
+  if(r==="h") return {label:"고위험",bg:"rgba(248,113,113,.12)",border:"rgba(248,113,113,.3)",color:ACC.red};
+  if(r==="m") return {label:"주의",  bg:"rgba(245,158,11,.1)", border:"rgba(245,158,11,.3)", color:ACC.gold};
+  return              {label:"정상",  bg:"rgba(52,211,153,.1)", border:"rgba(52,211,153,.3)", color:ACC.grn};
+}
+
+function avgVal(key){ return Math.round(USERS.reduce((s,u)=>s+u[key],0)/USERS.length); }
+
+function Card({T, children, style={}}){
+  return (
+    <div style={{background:T.bg1,borderRadius:14,padding:"14px 16px",
+      border:`1px solid ${T.border}`,boxShadow:"0 1px 4px rgba(0,0,0,.08)",...style}}>
+      {children}
+    </div>
+  );
+}
+
+function CardTitle({T, children}){
+  return <p style={{fontSize:12,fontWeight:700,letterSpacing:".6px",color:T.txt2,
+    textTransform:"uppercase",marginBottom:10}}>{children}</p>;
+}
+
+function BarRow({T, label, value, color, max=100}){
+  return(
+    <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+      <span style={{width:52,fontSize:13,color:T.txt2,flexShrink:0}}>{label}</span>
+      <div style={{flex:1,height:6,background:T.bg3,borderRadius:3,overflow:"hidden"}}>
+        <div style={{width:`${(value/max)*100}%`,height:"100%",background:color,borderRadius:3}}/>
+      </div>
+      <span style={{fontSize:13,fontWeight:700,color,minWidth:28,textAlign:"right"}}>{value}</span>
+    </div>
+  );
+}
+
+function Radar({T, scores, size=220}){
+  const cx=size/2, cy=size/2, r=size*0.34, n=scores.length;
+  const ang=i=>Math.PI*2*i/n - Math.PI/2;
+  const pt=(i,v)=>({x:cx+r*(v/100)*Math.cos(ang(i)), y:cy+r*(v/100)*Math.sin(ang(i))});
+  const lpt=i=>({x:cx+(r+24)*Math.cos(ang(i)), y:cy+(r+24)*Math.sin(ang(i))});
+  const grids=[.3,.55,.8,1];
+  const gc="rgba(255,255,255,.08)";
+  return(
+    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size}>
+      {grids.map(g=>(
+        <polygon key={g}
+          points={scores.map((_,i)=>{
+            const p={x:cx+r*g*Math.cos(ang(i)),y:cy+r*g*Math.sin(ang(i))};
+            return `${p.x},${p.y}`;
+          }).join(" ")}
+          fill="none" stroke={gc} strokeWidth={.8}/>
+      ))}
+      {scores.map((_,i)=>(
+        <line key={i} x1={cx} y1={cy}
+          x2={cx+r*Math.cos(ang(i))} y2={cy+r*Math.sin(ang(i))}
+          stroke={gc} strokeWidth={.8}/>
+      ))}
+      <polygon
+        points={scores.map((s,i)=>{const p=pt(i,s.value);return`${p.x},${p.y}`;}).join(" ")}
+        fill="rgba(91,141,239,.15)" stroke={ACC.acc} strokeWidth={2}/>
+      {scores.map((s,i)=>{
+        const p=pt(i,s.value), l=lpt(i);
+        return(
+          <g key={i}>
+            <circle cx={p.x} cy={p.y} r={3} fill={s.color}/>
+            <text x={l.x} y={l.y+4} fontSize={11} fill={T.txt2} textAnchor="middle">{s.label}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function LineChart({T, data, domains, h=155}){
+  const W=420, H=h, PL=30, PR=8, PT=10, PB=22;
+  const iw=W-PL-PR, ih=H-PT-PB;
+  const xs=data.map((_,i)=>PL+(i/(data.length-1))*iw);
+  const yMin=55, yMax=95;
+  const ys=v=>PT+ih-((v-yMin)/(yMax-yMin))*ih;
+  const gridY=[60,70,80,90];
+  const gc="rgba(255,255,255,.06)";
+  return(
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%">
+      {gridY.map(v=>(
+        <g key={v}>
+          <line x1={PL} x2={W-PR} y1={ys(v)} y2={ys(v)} stroke={gc} strokeWidth={1}/>
+          <text x={PL-4} y={ys(v)+4} fontSize={11} fill={T.txt2} textAnchor="end">{v}</text>
+        </g>
+      ))}
+      {data.map((d,i)=>(
+        <text key={i} x={xs[i]} y={H-4} fontSize={11} fill={T.txt2} textAnchor="middle">{d.m}</text>
+      ))}
+      {domains.map(dom=>(
+        <polyline key={dom.key}
+          points={data.map((d,i)=>`${xs[i]},${ys(d[dom.key])}`).join(" ")}
+          fill="none" stroke={dom.color} strokeWidth={2}
+          strokeLinejoin="round" strokeLinecap="round"/>
+      ))}
+      {domains.map(dom=>data.map((d,i)=>(
+        <circle key={`${dom.key}${i}`} cx={xs[i]} cy={ys(d[dom.key])} r={2.5} fill={dom.color}/>
+      )))}
+    </svg>
+  );
+}
+
+/* ── Overview ── */
+function Overview({T}){
+  const kpis=[
+    {label:"평균 인지 점수",value:"72점",sub:"전월 대비 +2.1점",c:ACC.acc,bg:"rgba(91,141,239,.1)",bd:"rgba(91,141,239,.25)"},
+    {label:"등록 사용자",value:"10명",sub:"활성 기준",c:T.txt},
+    {label:"누적 세션",value:"523회",sub:"이번 달",c:T.txt},
+    {label:"고위험군",value:"3명",sub:"즉각 관리 필요",c:ACC.red,bg:"rgba(248,113,113,.08)",bd:"rgba(248,113,113,.25)"},
+    {label:"활성 앱 수",value:"40개",sub:"5개 인지 영역",c:T.txt},
+    {label:"앱 완료율",value:"68%",sub:"평균 기준",c:ACC.grn,bg:"rgba(52,211,153,.08)",bd:"rgba(52,211,153,.25)"},
+  ];
+  const radarData=DOMAINS.map(d=>({label:d.label,value:avgVal(d.key),color:d.color}));
+  return(
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
+      <div style={{gridColumn:"1/-1",display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:8}}>
+        {kpis.map((k,i)=>(
+          <div key={i} style={{background:k.bg||T.bg2,borderRadius:12,padding:"12px 14px",
+            border:`1px solid ${k.bd||T.border}`}}>
+            <p style={{fontSize:11,color:T.txt2,marginBottom:4}}>{k.label}</p>
+            <p style={{fontSize:24,fontWeight:700,color:k.c,lineHeight:1.1}}>{k.value}</p>
+            <p style={{fontSize:11,color:T.txt2,marginTop:3}}>{k.sub}</p>
+          </div>
+        ))}
+      </div>
+      <Card T={T}>
+        <CardTitle T={T}>인지 영역별 평균</CardTitle>
+        {DOMAINS.map(d=><BarRow key={d.key} T={T} label={d.label} value={avgVal(d.key)} color={d.color}/>)}
+      </Card>
+      <Card T={T} style={{display:"flex",flexDirection:"column",alignItems:"center"}}>
+        <CardTitle T={T}>레이더 분석</CardTitle>
+        <Radar T={T} scores={radarData} size={263}/>
+      </Card>
+      <Card T={T}>
+        <CardTitle T={T}>위험군 현황</CardTitle>
+        <div style={{display:"flex",flexDirection:"column",gap:6}}>
+          {USERS.map(u=>{
+            const rk=getRisk(u.risk);
+            return(
+              <div key={u.name} style={{display:"flex",justifyContent:"space-between",alignItems:"center",
+                padding:"6px 10px",borderRadius:8,background:rk.bg,border:`1px solid ${rk.border}`}}>
+                <span style={{fontSize:13,fontWeight:500,color:T.txt}}>{u.name}</span>
+                <span style={{fontSize:11,fontWeight:700,color:rk.color}}>{rk.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ── Monthly ── */
+function Monthly({T}){
+  const changes=[
+    {label:"기억력",from:72,to:79,up:true},
+    {label:"인지력",from:62,to:68,up:true},
+    {label:"지남력",from:70,to:78,up:true},
+    {label:"주의력",from:70,to:65,up:false},
+    {label:"정신건강",from:68,to:76,up:true},
+  ];
+  const sessions=[88,96,105,114,120];
+  const maxS=Math.max(...sessions);
+  return(
+    <div style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:12}}>
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
+        <Card T={T}>
+          <CardTitle T={T}>월별 인지능력 추이 (1~5월)</CardTitle>
+          <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:10}}>
+            {DOMAINS.map(d=>(
+              <span key={d.key} style={{display:"flex",alignItems:"center",gap:5,fontSize:12,color:T.txt2}}>
+                <span style={{width:9,height:9,borderRadius:2,background:d.color,display:"inline-block"}}/>
+                {d.label}
+              </span>
+            ))}
+          </div>
+          <LineChart T={T} data={MONTHLY} domains={DOMAINS} h={165}/>
+        </Card>
+        <Card T={T}>
+          <CardTitle T={T}>월별 세션 수</CardTitle>
+          {MONTHLY.map((d,i)=>(
+            <div key={i} style={{display:"flex",alignItems:"center",gap:10,marginBottom:7}}>
+              <span style={{width:26,fontSize:12,color:T.txt2,flexShrink:0}}>{d.m}</span>
+              <div style={{flex:1,height:8,background:T.bg3,borderRadius:4,overflow:"hidden"}}>
+                <div style={{width:`${(sessions[i]/maxS)*100}%`,height:"100%",
+                  background:"rgba(91,141,239,.7)",borderRadius:4}}/>
+              </div>
+              <span style={{fontSize:12,color:T.txt2,minWidth:32,textAlign:"right"}}>{sessions[i]}회</span>
+            </div>
+          ))}
+        </Card>
+      </div>
+      <Card T={T}>
+        <CardTitle T={T}>5개월 변화 요약</CardTitle>
+        {changes.map(c=>(
+          <div key={c.label} style={{padding:"10px 0",borderBottom:`1px solid ${T.border}`}}>
+            <p style={{fontSize:13,color:T.txt2,marginBottom:3}}>{c.label}</p>
+            <p style={{fontSize:16,fontWeight:700,color:c.up?ACC.grn:ACC.red}}>
+              {c.up?"▲":"▼"} {c.from} → {c.to}점
+            </p>
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+/* ── Users ── */
+function Users({T}){
+  const [sel, setSel] = React.useState(null);
+  if(sel){
+    const rk=getRisk(sel.risk);
+    const av=Math.round(DOMAINS.reduce((s,d)=>s+sel[d.key],0)/DOMAINS.length);
+    return(
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+        <Card T={T}>
+          <button onClick={()=>setSel(null)}
+            style={{background:"none",border:"none",color:ACC.acc,fontSize:13,
+              cursor:"pointer",padding:0,marginBottom:12}}>
+            ← 목록으로
+          </button>
+          <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
+            <div style={{width:48,height:48,borderRadius:"50%",
+              background:"rgba(91,141,239,.15)",display:"flex",alignItems:"center",
+              justifyContent:"center",fontSize:18,fontWeight:700,color:ACC.acc,flexShrink:0}}>
+              {sel.name[0]}
+            </div>
+            <div style={{flex:1}}>
+              <p style={{fontSize:16,fontWeight:700,color:T.txt3}}>{sel.name}</p>
+              <p style={{fontSize:12,color:T.txt2}}>{sel.age}세 · 세션 {sel.sess}회</p>
+            </div>
+            <span style={{padding:"4px 11px",borderRadius:20,fontSize:12,fontWeight:700,
+              background:rk.bg,color:rk.color,border:`1px solid ${rk.border}`}}>{rk.label}</span>
+          </div>
+          {DOMAINS.map(d=><BarRow key={d.key} T={T} label={d.label} value={sel[d.key]} color={d.color}/>)}
+          <div style={{marginTop:12,padding:"10px 13px",borderRadius:9,
+            background:"rgba(91,141,239,.08)",border:"1px solid rgba(91,141,239,.2)"}}>
+            <span style={{fontSize:13,color:ACC.acc}}>종합 평균 <strong>{av}점</strong></span>
+          </div>
+        </Card>
+        <Card T={T} style={{display:"flex",flexDirection:"column",alignItems:"center"}}>
+          <CardTitle T={T}>개인 레이더 분석</CardTitle>
+          <Radar T={T} scores={DOMAINS.map(d=>({label:d.label,value:sel[d.key],color:d.color}))} size={300}/>
+        </Card>
+      </div>
+    );
+  }
+  return(
+    <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:10}}>
+      {USERS.map(u=>{
+        const rk=getRisk(u.risk);
+        const av=Math.round(DOMAINS.reduce((s,d)=>s+u[d.key],0)/DOMAINS.length);
+        return(
+          <div key={u.name} onClick={()=>setSel(u)}
+            style={{background:T.bg2,borderRadius:12,padding:"12px 14px",
+              border:`1px solid ${T.border}`,cursor:"pointer",transition:"border-color .2s"}}
+            onMouseEnter={e=>e.currentTarget.style.borderColor="rgba(91,141,239,.45)"}
+            onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+              <span style={{fontSize:14,fontWeight:700,color:T.txt3}}>{u.name}</span>
+              <span style={{fontSize:11,fontWeight:700,padding:"3px 9px",borderRadius:20,
+                background:rk.bg,color:rk.color,border:`1px solid ${rk.border}`}}>{rk.label}</span>
+            </div>
+            <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:8}}>
+              {DOMAINS.map(d=>(
+                <span key={d.key} style={{fontSize:11,padding:"2px 7px",borderRadius:5,
+                  background:T.bg3,color:d.color}}>
+                  {d.label.slice(0,2)} {u[d.key]}
+                </span>
+              ))}
+            </div>
+            <div style={{display:"flex",alignItems:"center",gap:7}}>
+              <div style={{flex:1,height:4,background:T.bg3,borderRadius:2,overflow:"hidden"}}>
+                <div style={{width:`${av}%`,height:"100%",background:ACC.acc,borderRadius:2}}/>
+              </div>
+              <span style={{fontSize:11,color:T.txt2}}>평균 {av}점</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── App Analysis ── */
+function AppAnalysis({T}){
+  const maxC=Math.max(...APPS.map(a=>a.cnt));
+  const maxS=Math.max(...APPS.map(a=>a.score));
+  const byScore=[...APPS].sort((a,b)=>b.score-a.score);
+  return(
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
+      <Card T={T}>
+        <CardTitle T={T}>사용 빈도 TOP 10</CardTitle>
+        {APPS.map((a,i)=>(
+          <div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:7}}>
+            <span style={{width:66,fontSize:12,color:T.txt2,textAlign:"right",flexShrink:0}}>{a.name}</span>
+            <div style={{flex:1,height:6,background:T.bg3,borderRadius:3,overflow:"hidden"}}>
+              <div style={{width:`${(a.cnt/maxC)*100}%`,height:"100%",background:ACC.acc,borderRadius:3}}/>
+            </div>
+            <span style={{fontSize:11,color:T.txt2,minWidth:26,textAlign:"right"}}>{a.cnt}</span>
+          </div>
+        ))}
+      </Card>
+      <Card T={T}>
+        <CardTitle T={T}>평균 점수 TOP 10</CardTitle>
+        {byScore.map((a,i)=>(
+          <div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:7}}>
+            <span style={{width:66,fontSize:12,color:T.txt2,textAlign:"right",flexShrink:0}}>{a.name}</span>
+            <div style={{flex:1,height:6,background:T.bg3,borderRadius:3,overflow:"hidden"}}>
+              <div style={{width:`${(a.score/maxS)*100}%`,height:"100%",background:ACC.teal,borderRadius:3}}/>
+            </div>
+            <span style={{fontSize:11,color:T.txt2,minWidth:26,textAlign:"right"}}>{a.score}</span>
+          </div>
+        ))}
+      </Card>
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
+        <Card T={T}>
+          <CardTitle T={T}>영역별 앱 현황</CardTitle>
+          {DOMAINS.map((d,i)=>(
+            <div key={i} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+              <span style={{fontSize:13,color:T.txt2,width:52,flexShrink:0}}>{d.label}</span>
+              <div style={{flex:1,height:7,background:T.bg3,borderRadius:3,overflow:"hidden"}}>
+                <div style={{width:`${[72,68,78,65,76][i]}%`,height:"100%",background:d.color,borderRadius:3}}/>
+              </div>
+              <span style={{fontSize:13,fontWeight:700,color:d.color,minWidth:26,textAlign:"right"}}>
+                {[72,68,78,65,76][i]}
+              </span>
+            </div>
+          ))}
+        </Card>
+        <Card T={T}>
+          <CardTitle T={T}>앱 통계 요약</CardTitle>
+          {[
+            {l:"총 앱 수",v:"40개"},
+            {l:"평균 세션",v:"52.3회"},
+            {l:"최고 점수 앱",v:"날짜확인 92점"},
+            {l:"최다 이용 앱",v:"숫자기억 189회"},
+            {l:"전체 완료율",v:"68%"},
+          ].map((r,i)=>(
+            <div key={i} style={{display:"flex",justifyContent:"space-between",
+              padding:"7px 0",borderBottom:`1px solid ${T.border}`}}>
+              <span style={{fontSize:12,color:T.txt2}}>{r.l}</span>
+              <span style={{fontSize:12,fontWeight:700,color:T.txt3}}>{r.v}</span>
+            </div>
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* ══ ROOT ══ */
+const TABS = ["개요","월별추이","사용자","앱분석"];
+
+function App(){
+  const [tab, setTab] = React.useState(0);
+  const [theme, setTheme] = React.useState("dark");
+  const T = THEMES[theme];
+
+  return(
+    <div style={{width:"100%",minHeight:"100vh",background:T.bg0,
+      fontSize:14,lineHeight:1.5,color:T.txt,transition:"background .3s"}}>
+
+      {/* TOP BAR */}
+      <div style={{padding:"13px 20px 11px",background:T.bg1,
+        borderBottom:`1px solid ${T.border}`,display:"flex",alignItems:"center",gap:16}}>
+        <div style={{flex:1}}>
+          <h1 style={{fontSize:17,fontWeight:700,color:T.txt3,letterSpacing:".3px"}}>
+            시니어 인지건강 대시보드
+          </h1>
+          <p style={{fontSize:11,color:T.txt2,marginTop:2}}>
+            두뇌운동 40개 앱 통합 분석 · 가상 데이터 · 2025.05
+          </p>
+        </div>
+        <div style={{display:"flex",gap:2}}>
+          {TABS.map((t,i)=>(
+            <button key={i} onClick={()=>setTab(i)}
+              style={{padding:"7px 16px",fontSize:13,fontWeight:500,
+                background:tab===i?ACC.acc:"transparent",
+                color:tab===i?"#fff":T.txt2,
+                borderRadius:8,border:"none",transition:"all .2s"}}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {/* 다크/라이트 토글 */}
+        <div style={{display:"flex",alignItems:"center",gap:7}}>
+          <span style={{fontSize:14}}>☀️</span>
+          <div onClick={()=>setTheme(theme==="dark"?"light":"dark")}
+            style={{width:44,height:24,borderRadius:12,cursor:"pointer",position:"relative",
+              background:theme==="dark"?"rgba(91,141,239,.4)":"rgba(91,141,239,.25)",
+              border:`1px solid ${theme==="dark"?"rgba(91,141,239,.6)":"rgba(91,141,239,.4)"}`,
+              transition:"background .3s"}}>
+            <div style={{position:"absolute",top:3,
+              left:theme==="dark"?22:3,
+              width:16,height:16,borderRadius:"50%",
+              background:theme==="dark"?ACC.acc:"#fff",
+              boxShadow:"0 1px 4px rgba(0,0,0,.3)",
+              transition:"left .25s"}}/>
+          </div>
+          <span style={{fontSize:14}}>🌙</span>
+        </div>
+      </div>
+
+      {/* CONTENT */}
+      <div style={{padding:"14px 18px"}}>
+        {tab===0 && <Overview T={T} theme={theme}/>}
+        {tab===1 && <Monthly T={T}/>}
+        {tab===2 && <Users T={T}/>}
+        {tab===3 && <AppAnalysis T={T}/>}
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App/>);
+</script>
+</body>
+</html>
